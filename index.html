@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>通膨生存戰：跨越時空的購物車</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --primary-color: #3b82f6;
+            --accent-color: #ef4444;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+            --tea-color: #f3d4b0;
+            --pearl-color: #3d2b1f;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.8s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 遊戲容器 */
+        #game-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            width: 100%;
+            box-sizing: border-box;
+            flex-grow: 1;
+            padding-bottom: 180px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--primary-color);
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* 數據資訊欄 */
+        .stats-bar {
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary-color);
+        }
+
+        /* 商品展示 */
+        .market-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .item-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            border: 1px solid #e2e8f0;
+            transition: transform 0.2s;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .item-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .item-price {
+            color: var(--accent-color);
+            font-weight: 800;
+            font-size: 1.2rem;
+        }
+
+        /* 購買力圖示網格 */
+        .power-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 6px;
+            min-height: 40px;
+        }
+
+        .unit-icon {
+            width: 100%;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .unit-icon svg, .unit-icon .emoji {
+            width: 90%;
+            height: 90%;
+        }
+
+        .unit-icon.lost {
+            opacity: 0.1;
+            transform: scale(0.5) rotate(-15deg);
+            filter: grayscale(1);
+        }
+
+        /* 底部控制區域 */
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px 20px calc(20px + var(--safe-area-bottom));
+            border-radius: 30px 30px 0 0;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.1);
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 12px;
+            border-radius: 6px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 15px 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 36px;
+            height: 36px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+            border: 5px solid white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .year-labels {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 800;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 0 5px;
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f1f5f9;
+            padding: 10px 16px;
+            border-radius: 16px;
+        }
+
+        .toggle-text {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 54px;
+            height: 28px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider-switch {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 30px;
+        }
+
+        .slider-switch:before {
+            position: absolute;
+            content: "";
+            height: 22px; width: 22px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        input:checked + .slider-switch { background-color: var(--primary-color); }
+        input:checked + .slider-switch:before { transform: translateX(26px); }
+
+        #event-toast {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            background: var(--text-main);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 16px;
+            z-index: 200;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            transform: translateY(-150%);
+            transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        #event-toast.show { transform: translateY(0); }
+
+        #summary-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            padding: 20px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 30px 24px;
+            border-radius: 24px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-restart {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .summary-title { font-size: 1.5rem; margin-bottom: 15px; display: block; }
+        .summary-desc { color: var(--text-muted); font-size: 1rem; line-height: 1.6; }
+
+    </style>
+</head>
+<body>
+
+    <div id="event-toast"></div>
+
+    <div id="game-container">
+        <header>
+            <h1>通膨生存戰</h1>
+            <p>感受 30 年間物價的真實變化</p>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-label">⏳ 當前年份</span>
+                <span class="stat-value" id="display-year">1995</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">💰 購買力價值</span>
+                <span class="stat-value" id="display-budget">$1,000</span>
+            </div>
+        </div>
+
+        <div class="market-grid" id="market-grid">
+            <!-- 動態注入商品 -->
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="slider-container">
+            <div class="year-labels">
+                <span>1995</span>
+                <span id="current-year-tip" style="color: var(--primary-color)">← 左右滑動時間 →</span>
+                <span>2025</span>
+            </div>
+            <input type="range" id="year-slider" min="1995" max="2025" value="1995" step="1">
+        </div>
+
+        <div class="toggle-group">
+            <span class="toggle-text">薪資跟著時代成長？</span>
+            <label class="switch">
+                <input type="checkbox" id="salary-toggle">
+                <span class="slider-switch"></span>
+            </label>
+        </div>
+    </div>
+
+    <div id="summary-overlay">
+        <div class="summary-card">
+            <span class="summary-title">🏁 到達 2025 年！</span>
+            <div id="summary-content" class="summary-desc"></div>
+            <button class="btn-restart" onclick="location.reload()">重新體驗</button>
+        </div>
+    </div>
+
+    <script>
+        // 珍珠奶茶自定義圖示 (SVG)
+        const TEA_SVG = `
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <!-- 杯身 -->
+                <path d="M30 20 L70 20 L65 85 C64 92 36 92 35 85 Z" fill="#f3d4b0" stroke="#3d2b1f" stroke-width="2"/>
+                <!-- 杯蓋 -->
+                <rect x="28" y="15" width="44" height="6" rx="3" fill="#ffffff" stroke="#3d2b1f" stroke-width="2"/>
+                <!-- 吸管 -->
+                <path d="M55 5 L65 30" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round"/>
+                <!-- 珍珠 -->
+                <circle cx="40" cy="75" r="3" fill="#3d2b1f"/>
+                <circle cx="50" cy="78" r="3" fill="#3d2b1f"/>
+                <circle cx="60" cy="74" r="3" fill="#3d2b1f"/>
+                <circle cx="45" cy="82" r="3" fill="#3d2b1f"/>
+                <circle cx="55" cy="81" r="3" fill="#3d2b1f"/>
+                <circle cx="38" cy="68" r="3" fill="#3d2b1f"/>
+                <circle cx="58" cy="67" r="3" fill="#3d2b1f"/>
+            </svg>
+        `;
+
+        const GAME_DATA = {
+            baseBudget: 1000,
+            items: [
+                { id: 'chicken', name: '雞排', price1995: 35, price2025: 95, icon: '🍗', type: 'emoji' },
+                { id: 'tea', name: '珍奶', price1995: 25, price2025: 70, icon: TEA_SVG, type: 'svg' }
+            ],
+            events: {
+                1995: "1995年：那時雞排只要 35 元，1000元可以請全班吃下午茶。",
+                2008: "2008年：全球金融海嘯後，物價開始出現明顯波動。",
+                2014: "2014年：珍奶開始漲破 50 元大關，銅板價時代正式告終。",
+                2021: "2021年：全球供應鏈混亂，雞排進入 90 元時代。",
+                2025: "2025年：回頭看 1995 年，同樣的 1000 元購買力已經不可同日而語。"
+            }
+        };
+
+        let isSalaryAdjusted = false;
+        
+        const yearSlider = document.getElementById('year-slider');
+        const salaryToggle = document.getElementById('salary-toggle');
+        const displayYear = document.getElementById('display-year');
+        const displayBudget = document.getElementById('display-budget');
+        const marketGrid = document.getElementById('market-grid');
+        const eventToast = document.getElementById('event-toast');
+        const summaryOverlay = document.getElementById('summary-overlay');
+        const summaryContent = document.getElementById('summary-content');
+
+        function init() {
+            marketGrid.innerHTML = '';
+            GAME_DATA.items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                const headerIcon = item.type === 'svg' ? `<span style="width:24px;height:24px;display:inline-block">${item.icon}</span>` : item.icon;
+                card.innerHTML = `
+                    <div class="item-header">
+                        <span class="item-title">${headerIcon} ${item.name}</span>
+                        <span class="item-price" id="price-${item.id}">$0</span>
+                    </div>
+                    <div class="power-grid" id="grid-${item.id}"></div>
+                    <p style="font-size: 0.85rem; color: #64748b; margin: 10px 0 0 0; text-align: right;">
+                        可購得 <span id="count-${item.id}" style="font-weight:800; color:var(--primary-color)">0</span> 份
+                    </p>
+                `;
+                marketGrid.appendChild(card);
+            });
+            update();
+        }
+
+        function getPrice(item, year) {
+            const ratio = (year - 1995) / (2025 - 1995);
+            return Math.round(item.price1995 + (item.price2025 - item.price1995) * ratio);
+        }
+
+        function getBudget(year) {
+            if (!isSalaryAdjusted) return GAME_DATA.baseBudget;
+            const ratio = (year - 1995) / (2025 - 1995);
+            return Math.round(GAME_DATA.baseBudget * (1 + ratio * 0.6));
+        }
+
+        function update() {
+            const year = parseInt(yearSlider.value);
+            const budget = getBudget(year);
+            
+            displayYear.innerText = year;
+            displayBudget.innerText = `$${budget.toLocaleString()}`;
+
+            const heat = (year - 1995) * 1.5;
+            document.body.style.backgroundColor = `rgb(${248-heat/2}, ${250-heat/2}, ${252-heat/2})`;
+
+            GAME_DATA.items.forEach(item => {
+                const price = getPrice(item, year);
+                const count = Math.floor(budget / price);
+                const maxCount = Math.floor(getBudget(1995) / item.price1995);
+
+                document.getElementById(`price-${item.id}`).innerText = `$${price}`;
+                document.getElementById(`count-${item.id}`).innerText = count;
+
+                const grid = document.getElementById(`grid-${item.id}`);
+                renderIcons(grid, count, maxCount, item);
+            });
+
+            if (GAME_DATA.events[year]) showToast(GAME_DATA.events[year]);
+            if (year === 2025) triggerEndGame();
+        }
+
+        function renderIcons(container, current, max, item) {
+            const limit = 30;
+            const displayMax = Math.min(max, limit);
+            const displayCurrent = Math.min(current, limit);
+
+            if (container.children.length === 0) {
+                for (let i = 0; i < displayMax; i++) {
+                    const span = document.createElement('span');
+                    span.className = 'unit-icon';
+                    if (item.type === 'svg') {
+                        span.innerHTML = item.icon;
+                    } else {
+                        span.innerHTML = `<span class="emoji">${item.icon}</span>`;
+                    }
+                    container.appendChild(span);
+                }
+            }
+
+            Array.from(container.children).forEach((el, i) => {
+                if (i < displayCurrent) {
+                    el.classList.remove('lost');
+                } else {
+                    el.classList.add('lost');
+                }
+            });
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            eventToast.innerText = msg;
+            eventToast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => eventToast.classList.remove('show'), 5000);
+        }
+
+        function triggerEndGame() {
+            const budget = getBudget(2025);
+            const msg = isSalaryAdjusted 
+                ? "雖然薪資有成長，但雞排與珍奶的漲幅顯然更快。你的實質購買力依然顯著萎縮。" 
+                : "如果只存錢不投資，你的錢在 30 年後連一半的下午茶都買不起了。";
+            
+            summaryContent.innerHTML = `<p>${msg}</p><p><b>💡 教學重點：</b><br>這就是通膨的力量。理解物價上漲與貨幣貶值的關係，是理財教育的第一步。</p>`;
+            summaryOverlay.style.display = 'flex';
+        }
+
+        yearSlider.addEventListener('input', update);
+        salaryToggle.addEventListener('change', (e) => {
+            isSalaryAdjusted = e.target.checked;
+            update();
+        });
+
+        window.onload = init;
+    </script>
+</body>
+</html>
